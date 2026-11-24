@@ -34,7 +34,7 @@
             tools:targetApi="q" />
 
         <activity
-            android:name=".presentation.main.OnboardingActivity"
+            android:name=".presentation.features.onboarding.OnboardingActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

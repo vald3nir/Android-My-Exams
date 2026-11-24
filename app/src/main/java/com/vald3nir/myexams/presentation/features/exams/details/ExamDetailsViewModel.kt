@@ -3,7 +3,8 @@ package com.vald3nir.myexams.presentation.features.exams.details
 import androidx.lifecycle.viewModelScope
 import com.vald3nir.myexams.domain.dto.ExamDTO
 import com.vald3nir.myexams.domain.validations.validateExam
-import com.vald3nir.myexams.repository.AppRepository
+import com.vald3nir.myexams.repository.usecases.ExamsUseCase
+import com.vald3nir.myexams.repository.usecases.ProfileUseCase
 import com.vald3nir.toolkit.core.baseclasses.BaseUiState
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModel
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModelParameters
@@ -21,18 +22,20 @@ import javax.inject.Inject
 @HiltViewModel
 internal class ExamDetailsViewModel @Inject constructor(
     parameters: BaseViewModelParameters,
-    private val repository: AppRepository,
+    private val profileUseCase: ProfileUseCase,
+    private val examsUseCase: ExamsUseCase,
 ) : BaseViewModel(parameters) {
 
     private val examFlow = MutableStateFlow<ExamDTO?>(null)
 
     val screenDataFlow: StateFlow<ExamDetailsUiModel> by lazy {
         combine(
-            examFlow, repository.loadProfileFlow()
+            examFlow,
+            profileUseCase.loadProfileFlow(),
         ) { exam, profile ->
             ExamDetailsUiModel(exam = exam ?: ExamDTO(), validation = validateExam(exam, profile))
         }.onStart {
-            notifyState(BaseUiState.LoadingState(true))
+            notifyState(BaseUiState.LoadingState)
         }.onEach {
             notifyState(BaseUiState.ShowState())
         }.stateIn(
@@ -44,7 +47,7 @@ internal class ExamDetailsViewModel @Inject constructor(
 
     fun loadExam(examId: String) {
         safeLaunch(action = {
-            val exam = repository.getExamById(examId).first()
+            val exam = examsUseCase.getExamById(examId).first()
             if (exam == null) {
                 navigateBack()
                 return@safeLaunch
@@ -55,7 +58,7 @@ internal class ExamDetailsViewModel @Inject constructor(
 
     fun deleteExam(examId: String) {
         safeLaunch(action = {
-            repository.deleteExam(examId)
+            examsUseCase.deleteExam(examId)
             navigateBack()
         })
     }

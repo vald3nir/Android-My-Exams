@@ -4,7 +4,8 @@ import androidx.lifecycle.viewModelScope
 import com.vald3nir.myexams.domain.dto.ExamDTO
 import com.vald3nir.myexams.domain.enums.CreateExamStep
 import com.vald3nir.myexams.presentation.features.exams.create.CreateExamUiModel
-import com.vald3nir.myexams.repository.AppRepository
+import com.vald3nir.myexams.repository.usecases.ExamsUseCase
+import com.vald3nir.myexams.repository.usecases.LabsUseCase
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModel
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModelParameters
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,15 +22,16 @@ import javax.inject.Inject
 @HiltViewModel
 internal class EditExamViewModel @Inject constructor(
     parameters: BaseViewModelParameters,
-    private val appRepository: AppRepository,
+    private val examsUseCase: ExamsUseCase,
+    labsUseCase: LabsUseCase,
 ) : BaseViewModel(parameters) {
     private val examFlow = MutableStateFlow(ExamDTO())
     private val stepFlow = MutableStateFlow(CreateExamStep.Date)
 
     val screenDataFlow: StateFlow<CreateExamUiModel> = combine(
         examFlow,
-        appRepository.loadLabsFlow(),
-        appRepository.loadTopLabsFlow(),
+        labsUseCase.loadLabsFlow(),
+        labsUseCase.loadTopLabsFlow(),
     ) { exam, labs, topLabs ->
         CreateExamUiModel(
             exam = exam,
@@ -46,7 +48,7 @@ internal class EditExamViewModel @Inject constructor(
 
     fun loadExam(examId: String) {
         viewModelScope.launch {
-            val exam = appRepository.getExamById(examId).first()
+            val exam = examsUseCase.getExamById(examId).first()
             if (exam == null) {
                 navigateBack()
                 return@launch
@@ -81,7 +83,7 @@ internal class EditExamViewModel @Inject constructor(
 
     fun saveExam() {
         safeLaunch(action = {
-            appRepository.updateExam(exam = examFlow.value)
+            examsUseCase.updateExam(exam = examFlow.value)
             navigateBack()
         })
     }

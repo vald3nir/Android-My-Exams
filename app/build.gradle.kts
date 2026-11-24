@@ -14,7 +14,7 @@ plugins {
     alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.google.firebase.appdistribution)
 }
-val parameters = AppEnvironmentParameters.from(envFilePath = "D:\\MEGA\\GitHub\\environments\\app-my-exams\\param.env")
+val parameters = AppEnvironmentParameters.from(envFilePath = "/home/vald3nir/Documentos/GitHub/environments/app-my-exams/param.env")
 
 android {
     namespace = "com.vald3nir.myexams"

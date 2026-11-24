@@ -1,7 +1,7 @@
 package com.vald3nir.myexams.presentation.features.app
 
 import androidx.lifecycle.viewModelScope
-import com.vald3nir.myexams.repository.AppRepository
+import com.vald3nir.myexams.repository.usecases.ExamsUseCase
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModel
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModelParameters
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,13 +14,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 internal class AppViewModel @Inject constructor(
-    private val repository: AppRepository,
+    private val examsUseCase: ExamsUseCase,
     parameters: BaseViewModelParameters,
 ) : BaseViewModel(parameters) {
 
     val showEvolutionTabFlow: StateFlow<Boolean> by lazy {
-        repository
-            .listExamsFlow()
+        examsUseCase.examsStateFlow()
             .map { exams -> exams.orEmpty().size > 2 }
             .catch { emit(false) }
             .stateIn(

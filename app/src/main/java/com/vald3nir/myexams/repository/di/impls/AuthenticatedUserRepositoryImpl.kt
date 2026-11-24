@@ -1,7 +1,7 @@
 package com.vald3nir.myexams.repository.di.impls
 
 import android.content.Context
-import com.vald3nir.myexams.presentation.main.startOnboardingActivity
+import com.vald3nir.myexams.presentation.features.onboarding.startOnboardingActivity
 import com.vald3nir.myexams.repository.usecases.ExamsUseCase
 import com.vald3nir.myexams.repository.usecases.ProfileUseCase
 import com.vald3nir.toolkit.auth.domain.AuthenticatedUserDTO

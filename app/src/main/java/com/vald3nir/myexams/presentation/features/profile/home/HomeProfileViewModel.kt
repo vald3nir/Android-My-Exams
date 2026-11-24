@@ -2,7 +2,7 @@ package com.vald3nir.myexams.presentation.features.profile.home
 
 import androidx.lifecycle.viewModelScope
 import com.vald3nir.myexams.domain.dto.ProfileDTO
-import com.vald3nir.myexams.repository.AppRepository
+import com.vald3nir.myexams.repository.usecases.ProfileUseCase
 import com.vald3nir.toolkit.auth.repository.AuthenticatedUserRepository
 import com.vald3nir.toolkit.core.baseclasses.BaseUiState
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModel
@@ -20,12 +20,12 @@ import javax.inject.Inject
 internal class HomeProfileViewModel @Inject constructor(
     parameters: BaseViewModelParameters,
     private val authenticatedUserRepository: AuthenticatedUserRepository,
-    private val repository: AppRepository,
+    private val profileUseCase: ProfileUseCase,
 ) : BaseViewModel(parameters), HomeProfileUiModelListener {
 
-    val uiModel: StateFlow<HomeProfileUiModel> = repository.loadProfileFlow()
+    val uiModel: StateFlow<HomeProfileUiModel> = profileUseCase.loadProfileFlow()
         .map { HomeProfileUiModel(profile = it ?: ProfileDTO(), listener = this) }
-        .onStart { notifyState(BaseUiState.LoadingState()) }
+        .onStart { notifyState(BaseUiState.LoadingState) }
         .onEach { data ->
             notifyState(BaseUiState.ShowState(data))
         }.stateIn(
@@ -36,7 +36,7 @@ internal class HomeProfileViewModel @Inject constructor(
 
     override fun onEditProfile(profile: ProfileDTO) {
         runTaskUiState(
-            action = { repository.updateProfile(profile) },
+            action = { profileUseCase.updateProfile(profile) },
             onSuccessEvent = { notifyState(BaseUiState.ShowState()) }
         )
     }

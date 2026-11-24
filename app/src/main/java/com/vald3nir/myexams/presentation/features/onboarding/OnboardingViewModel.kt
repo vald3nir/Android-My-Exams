@@ -1,7 +1,7 @@
 package com.vald3nir.myexams.presentation.features.onboarding
 
 import androidx.lifecycle.viewModelScope
-import com.vald3nir.myexams.repository.AppRepository
+import com.vald3nir.myexams.repository.usecases.ProfileUseCase
 import com.vald3nir.toolkit.auth.repository.FirebaseAuthenticator.observeUserLogged
 import com.vald3nir.toolkit.core.baseclasses.BaseUiState
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModel
@@ -17,21 +17,21 @@ import javax.inject.Inject
 
 @HiltViewModel
 internal class OnboardingViewModel @Inject constructor(
-    private val repository: AppRepository,
     parameters: BaseViewModelParameters,
+    private val profileUseCase: ProfileUseCase,
 ) : BaseViewModel(parameters) {
 
     val uiModel: StateFlow<OnboardingUiModel> by lazy {
         combine(
             observeUserLogged(),
-            repository.loadProfileFlow()
+            profileUseCase.loadProfileFlow(),
         ) { isUserLogged, currentProfile ->
             OnboardingUiModel(
                 isUserLogged = isUserLogged,
                 profile = currentProfile
             )
         }.onStart {
-            notifyState(BaseUiState.LoadingState(true))
+            notifyState(BaseUiState.LoadingState)
         }.onEach { data ->
             notifyState(BaseUiState.ShowState(data.redirect))
         }.stateIn(

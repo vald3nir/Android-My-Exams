@@ -6,7 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.vald3nir.myexams.R
 import com.vald3nir.myexams.domain.dto.ExamDTO
 import com.vald3nir.myexams.domain.enums.CreateExamStep
-import com.vald3nir.myexams.repository.AppRepository
+import com.vald3nir.myexams.repository.usecases.ExamsUseCase
+import com.vald3nir.myexams.repository.usecases.LabsUseCase
 import com.vald3nir.toolkit.core.baseclasses.BaseUiState
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModel
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModelParameters
@@ -29,7 +30,8 @@ import javax.inject.Inject
 internal class CreateExamViewModel @Inject constructor(
     @ApplicationContext val context: Context,
     parameters: BaseViewModelParameters,
-    private val appRepository: AppRepository
+    private val examsUseCase: ExamsUseCase,
+    labsUseCase: LabsUseCase,
 ) : BaseViewModel(parameters) {
 
     private val examFlow = MutableStateFlow(ExamDTO())
@@ -38,15 +40,15 @@ internal class CreateExamViewModel @Inject constructor(
 
     val uiModel: StateFlow<CreateExamUiModel> = combine(
         examFlow,
-        appRepository.loadLabsFlow(),
-        appRepository.loadTopLabsFlow(),
+        labsUseCase.loadLabsFlow(),
+        labsUseCase.loadTopLabsFlow(),
     ) { exam, labs, topLabs ->
         CreateExamUiModel(
             exam = exam,
             labs = labs,
             topLabs = topLabs
         )
-    }.onStart { notifyState(BaseUiState.LoadingState()) }
+    }.onStart { notifyState(BaseUiState.LoadingState) }
         .onEach { data ->
             notifyState(BaseUiState.ShowState(data))
         }
@@ -62,25 +64,25 @@ internal class CreateExamViewModel @Inject constructor(
 
     fun goToNextStep() {
         stepFlow.value = when (stepFlow.value) {
-            CreateExamStep.Pdf -> CreateExamStep.Date
-            CreateExamStep.Date -> CreateExamStep.Lab
-            CreateExamStep.Lab -> CreateExamStep.Fields
+            CreateExamStep.Pdf    -> CreateExamStep.Date
+            CreateExamStep.Date   -> CreateExamStep.Lab
+            CreateExamStep.Lab    -> CreateExamStep.Fields
             CreateExamStep.Fields -> CreateExamStep.Fields
         }
     }
 
     fun goToPreviousStep() {
         when (stepFlow.value) {
-            CreateExamStep.Pdf -> navigateBack()
-            CreateExamStep.Date -> stepFlow.value = CreateExamStep.Pdf
-            CreateExamStep.Lab -> stepFlow.value = CreateExamStep.Date
+            CreateExamStep.Pdf    -> navigateBack()
+            CreateExamStep.Date   -> stepFlow.value = CreateExamStep.Pdf
+            CreateExamStep.Lab    -> stepFlow.value = CreateExamStep.Date
             CreateExamStep.Fields -> stepFlow.value = CreateExamStep.Lab
         }
     }
 
     fun onPdfSelected(pdfPath: String) {
         runTaskUiState(
-            action = { appRepository.parseExamFromPdf(pdfPath) },
+            action = { examsUseCase.parseExamFromPdf(pdfPath) },
             onSuccessEvent = { parsedExam ->
                 examFlow.value = mergeParsedExam(examFlow.value, parsedExam)
                 stepFlow.value = CreateExamStep.Date
@@ -91,7 +93,7 @@ internal class CreateExamViewModel @Inject constructor(
     fun saveExam() {
         runTaskUiState(
             action = {
-                appRepository.insertExam(exam = examFlow.value)
+                examsUseCase.insertExam(exam = examFlow.value)
             },
             onSuccessEvent = {
                 notifyState(BaseUiState.FinishState)

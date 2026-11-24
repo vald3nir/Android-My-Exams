@@ -4,7 +4,8 @@ import androidx.lifecycle.viewModelScope
 import com.vald3nir.myexams.domain.dto.ExamDTO
 import com.vald3nir.myexams.domain.dto.ProfileDTO
 import com.vald3nir.myexams.domain.validations.validateExam
-import com.vald3nir.myexams.repository.AppRepository
+import com.vald3nir.myexams.repository.usecases.ExamsUseCase
+import com.vald3nir.myexams.repository.usecases.ProfileUseCase
 import com.vald3nir.toolkit.core.baseclasses.BaseUiState
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModel
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModelParameters
@@ -22,7 +23,8 @@ import javax.inject.Inject
 @HiltViewModel
 internal class HomeViewModel @Inject constructor(
     parameters: BaseViewModelParameters,
-    private val repository: AppRepository
+    private val profileUseCase: ProfileUseCase,
+    private val examsUseCase: ExamsUseCase,
 ) : BaseViewModel(parameters) {
 
     val searchQuery = MutableStateFlow("")
@@ -33,8 +35,8 @@ internal class HomeViewModel @Inject constructor(
 
     val screenDataFlow: StateFlow<HomeUiModel?> by lazy {
         combine(
-            repository.listExamsFlow(),
-            repository.loadProfileFlow(),
+            examsUseCase.examsStateFlow(),
+            profileUseCase.loadProfileFlow(),
             hasInternetConnection,
             searchQuery
         ) { exams, profile, hasConnection, query ->
@@ -45,7 +47,7 @@ internal class HomeViewModel @Inject constructor(
                 filterText = query
             )
         }.onStart {
-            notifyState(BaseUiState.LoadingState(true))
+            notifyState(BaseUiState.LoadingState)
         }.onEach {
             if (!it.hasInternetConnection) {
                 notifyState(BaseUiState.OffLineState)

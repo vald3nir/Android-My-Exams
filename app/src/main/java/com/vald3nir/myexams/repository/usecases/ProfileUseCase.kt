@@ -7,6 +7,7 @@ import com.vald3nir.toolkit.auth.repository.FirebaseAuthenticator
 import com.vald3nir.toolkit.core.services.analytics.AnalyticsHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,54 +17,54 @@ internal class ProfileUseCase @Inject constructor(
     private val analytics: AnalyticsHelper,
     private val dataSource: ProfileDataSource
 ) {
-    private val stateFlow = MutableStateFlow<ProfileDTO?>(null)
+    private val profileState = MutableStateFlow<ProfileDTO?>(null)
 
-    suspend fun loadProfile(): ProfileDTO? {
+    private suspend fun refresh(): ProfileDTO? {
         val email = FirebaseAuthenticator.getFirebaseUser()?.email.orEmpty()
-        val profile = dataSource.loadProfile(email)
+        val profile = dataSource.findByEmail(email)
         analytics.onLog("loadProfile email = $email, profile = $profile")
+        profileState.value = profile
         return profile
     }
 
-    private suspend fun updateStateFlow() {
-        stateFlow.value = loadProfile()
+    fun loadProfileFlow(): Flow<ProfileDTO?> = profileState.asStateFlow().onStart {
+        refresh()
     }
 
-    fun loadProfileFlow(): Flow<ProfileDTO?> = stateFlow.onStart {
-        if (stateFlow.value == null) updateStateFlow()
-    }
-
-    suspend fun createProfile(authenticatedUser: AuthenticatedUserDTO?) {
+    suspend fun createProfile(authenticatedUser: AuthenticatedUserDTO?): Result<Unit> {
         val email = authenticatedUser?.email.orEmpty()
         analytics.onLog("createProfile email=$email, authenticatedUser=$authenticatedUser")
-        if (dataSource.loadProfile(email) == null) {
-            authenticatedUser?.toProfile()?.let {
-                analytics.onLog("insertProfile $it")
-                dataSource.insertProfile(it)
-            }
-        } else {
+
+        val existing = dataSource.findByEmail(email)
+        if (existing != null) {
             analytics.onLog("profile created!!!")
+            profileState.value = existing
+            return Result.success(Unit)
         }
-        updateStateFlow()
+
+        val profile = ProfileDTO(
+            name = authenticatedUser?.name,
+            email = authenticatedUser?.email,
+            photoUrl = authenticatedUser?.photoUrl,
+        )
+
+        analytics.onLog("insertProfile $profile")
+        return dataSource.insert(profile).onSuccess {
+            profileState.value = profile
+        }
     }
 
-    suspend fun updateProfile(profile: ProfileDTO) {
+    suspend fun updateProfile(profile: ProfileDTO): Result<Unit> {
         analytics.onLog("updateProfile $profile")
-        dataSource.updateProfile(profile)
-        updateStateFlow()
+        return dataSource.update(profile).onSuccess {
+            profileState.value = profile
+        }
     }
 
-    suspend fun completeProfile(birthday: String?, gender: String?) {
+    suspend fun completeProfile(birthday: String?, gender: String?): Result<Unit> {
         val email = FirebaseAuthenticator.getFirebaseUser()?.email.orEmpty()
-        val profile = (dataSource.loadProfile(email) ?: ProfileDTO()).copy(birthday = birthday, gender = gender)
+        val profile = (dataSource.findByEmail(email) ?: ProfileDTO()).copy(birthday = birthday, gender = gender)
         analytics.onLog("completeProfile email=$email, birthday=$birthday, gender=$gender profile=$profile")
-        dataSource.updateProfile(profile)
-        updateStateFlow()
+        return updateProfile(profile)
     }
 }
-
-private fun AuthenticatedUserDTO.toProfile() = ProfileDTO(
-    name = this.name,
-    email = this.email,
-    photoUrl = this.photoUrl,
-)

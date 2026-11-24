@@ -7,36 +7,27 @@ import javax.inject.Inject
 
 internal class ProfileDataSource @Inject constructor(private val supabase: SupabaseClient) {
 
-    suspend fun loadProfile(email: String): ProfileDTO? = runCatching {
-        supabase.from(TABLE_NAME).select {
-            filter { eq(GROUP_KEY, email) }
-        }.decodeSingle<ProfileDTO?>()
+    suspend fun findByEmail(email: String): ProfileDTO? = runCatching {
+        supabase.from(TABLE_NAME)
+            .select {
+                filter { eq(COLUMN_EMAIL, email) }
+            }
+            .decodeSingleOrNull<ProfileDTO>()
     }.getOrElse { null }
 
-
-    suspend fun insertProfile(profile: ProfileDTO) = runCatching {
-        supabase.from(TABLE_NAME).insert(profile) {
-            filter {
-                eq("id", profile.id)
-            }
-        }
-    }.onFailure {
-        it.printStackTrace()
+    suspend fun insert(profile: ProfileDTO): Result<Unit> = runCatching {
+        supabase.from(TABLE_NAME).insert(profile)
     }
 
-    suspend fun updateProfile(profile: ProfileDTO) = runCatching {
+    suspend fun update(profile: ProfileDTO): Result<Unit> = runCatching {
         supabase.from(TABLE_NAME).update(profile) {
-            filter {
-                eq("id", profile.id)
-            }
+            filter { eq(COLUMN_ID, profile.id) }
         }
-    }.onFailure {
-        it.printStackTrace()
     }
 
-    companion object {
-        private const val TABLE_NAME = "profile"
-        private const val GROUP_KEY = "email"
+    private companion object {
+        const val TABLE_NAME = "profile"
+        const val COLUMN_EMAIL = "email"
+        const val COLUMN_ID = "id"
     }
-
 }

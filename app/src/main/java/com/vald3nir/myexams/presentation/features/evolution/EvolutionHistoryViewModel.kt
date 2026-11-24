@@ -7,11 +7,11 @@ import com.vald3nir.myexams.R
 import com.vald3nir.myexams.domain.dto.EvolutionFieldChartDTO
 import com.vald3nir.myexams.domain.dto.ExamDTO
 import com.vald3nir.myexams.domain.validations.getLipidValidationParams
-import com.vald3nir.myexams.repository.AppRepository
+import com.vald3nir.myexams.repository.usecases.ExamsUseCase
+import com.vald3nir.myexams.repository.usecases.ProfileUseCase
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModel
 import com.vald3nir.toolkit.core.baseclasses.BaseViewModelParameters
 import com.vald3nir.toolkit.core.utils.extensions.getFormattedDate
-import com.vald3nir.toolkit.core.utils.extensions.isoToShortDate
 import com.vald3nir.toolkit.designsystem.components.charts.ItemChartDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,9 +22,13 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
-internal class EvolutionHistoryViewModel @Inject constructor(parameters: BaseViewModelParameters, repository: AppRepository) : BaseViewModel(parameters) {
+internal class EvolutionHistoryViewModel @Inject constructor(
+    parameters: BaseViewModelParameters,
+    profileUseCase: ProfileUseCase,
+    examsUseCase: ExamsUseCase,
+) : BaseViewModel(parameters) {
 
-    val uiModel: StateFlow<List<EvolutionFieldChartDTO>> = combine(repository.listExamsFlow(), repository.loadProfileFlow()) { exams, profile ->
+    val uiModel: StateFlow<List<EvolutionFieldChartDTO>> = combine(examsUseCase.examsStateFlow(), profileUseCase.loadProfileFlow()) { exams, profile ->
         val sortedExams = exams.orEmpty().reversed()
         val lipidParams = profile?.getLipidValidationParams()
         listOf(
