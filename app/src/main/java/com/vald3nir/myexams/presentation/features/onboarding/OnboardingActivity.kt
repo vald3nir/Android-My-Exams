@@ -1,10 +1,9 @@
-package com.vald3nir.myexams.presentation.main
+package com.vald3nir.myexams.presentation.features.onboarding
 
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import com.vald3nir.myexams.presentation.features.onboarding.OnboardingScreen
 import com.vald3nir.toolkit.core.baseclasses.BaseActivity
 import com.vald3nir.toolkit.designsystem.theme.ToolkitTheme
 import com.vald3nir.toolkit.designsystem.theme.domain.ThemeBrandEnum
